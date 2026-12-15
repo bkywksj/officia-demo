@@ -190,4 +190,5 @@ mvn -o test
 | 把 `.lic` / 令牌写进代码或提交 | 授权凭据泄露 |
 | 用 Aspose/POI/iText 的用法类推 | API 形态不同 |
 | 在 demo 里改 `../officia/` 源码 | demo 是消费方 |
+| 在代码里内联全限定类名 | 一律先 import 再用短类名；只有同名冲突、import 不了时才保留全名并注释原因 |
 | 说"支持 X"而不核实 | 有明确不支持项（加密 DOC、WMF/EMF、竖排 RTL 等） |

@@ -28,6 +28,9 @@ officia 的 API 是 `byte[]` 进 `byte[]` 出，所以测试的核心是**对字
 mvn -o test
 ```
 
+写法上：类一律**先 import 再用短类名**，测试里也不写 `java.util.HashMap`、`plus.ruoyi.officia.ooxml.opc.OpcPackage` 这类全名；
+只有同名冲突、import 不了时才保留全名，并在旁边注释写明原因。
+
 ## 🔴 断言套路（可直接抄）
 
 ### 1. PDF：文件头 + 页数

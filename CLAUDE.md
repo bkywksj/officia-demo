@@ -210,4 +210,5 @@ officia-demo/
 | 把 `.lic` / License 令牌写进代码或提交 | 授权凭据泄露 |
 | 用 Aspose/POI/iText 的用法类推 officia | API 形态不同（officia 是 `byte[]` 进 `byte[]` 出的静态门面） |
 | 在 demo 里改 `../officia/` 的源码 | demo 是消费方，改库请去库目录 |
+| 在代码里内联全限定类名（如 `plus.ruoyi.officia.ooxml.opc.OpcPackage.load(...)`、`java.util.Map`） | 一律先 import 再用短类名，main 和 test 都一样；只有同名冲突、import 不了时才保留全名，并在旁边注释写明原因 |
 | 说"officia 支持 X"而不核实 | 有明确不支持项（加密 DOC、WMF/EMF 图片、竖排 RTL 等），见 `officia-capability-map` |
