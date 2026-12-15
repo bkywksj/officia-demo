@@ -35,15 +35,21 @@ import plus.ruoyi.officia.slides.OfficiaSlides;
 import plus.ruoyi.officia.words.OfficiaWords;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 
 /**
  * 测试台 API：把 HTTP 请求转成对 officia 各门面（OfficiaXxx）的真实调用。
@@ -79,11 +85,11 @@ final class ApiRoutes {
     private static final String OFFICIA_VERSION = readOfficiaVersion();
 
     private static String readOfficiaVersion() {
-        try (java.io.InputStream in = ApiRoutes.class.getResourceAsStream("/version.properties")) {
+        try (InputStream in = ApiRoutes.class.getResourceAsStream("/version.properties")) {
             if (in == null) {
                 return "unknown";
             }
-            java.util.Properties props = new java.util.Properties();
+            Properties props = new Properties();
             props.load(in);
             return props.getProperty("officia", "unknown");
         } catch (Exception e) {
@@ -279,7 +285,7 @@ final class ApiRoutes {
             .put("enforced", OfficiaLicense.isEnforced())
             .put("licensee", OfficiaLicense.getLicensee())
             .put("edition", OfficiaLicense.getEdition())
-            .put("expires", exp == 0 ? "永久 / 未知" : java.time.Instant.ofEpochSecond(exp).toString())
+            .put("expires", exp == 0 ? "永久 / 未知" : Instant.ofEpochSecond(exp).toString())
             .put("modules", mods);
     }
 
@@ -776,7 +782,7 @@ final class ApiRoutes {
     /** 把验签结果摊成 JSON。 */
     private static Json verifyJson(SignatureVerification v, long ms) {
         List<Object> sigs = new ArrayList<>();
-        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         for (SignatureInfo s : v.getSignatures()) {
             sigs.add(Json.obj()
                 .put("field", s.getFieldName())
@@ -840,7 +846,7 @@ final class ApiRoutes {
 
     /** 数文档里的签名数——/ByteRange 是签名字典的必需条目（PDF32000 Table 252）。 */
     private static int countSignatures(byte[] pdf) {
-        byte[] mark = "/ByteRange".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        byte[] mark = "/ByteRange".getBytes(StandardCharsets.ISO_8859_1);
         int count = 0;
         outer:
         for (int i = 0; i <= pdf.length - mark.length; i++) {
@@ -954,7 +960,7 @@ final class ApiRoutes {
             // 自写 Json 不认原始类型数组，[宽, 高] 转成列表再输出
             List<Object> sizes = new ArrayList<>();
             for (double[] wh : OfficiaOfd.pageSizes(ofd)) {
-                sizes.add(java.util.Arrays.asList(wh[0], wh[1]));
+                sizes.add(Arrays.asList(wh[0], wh[1]));
             }
             Http.json(ex, Json.obj()
                 .put("pages", OfficiaOfd.pageCount(ofd))
@@ -1209,7 +1215,7 @@ final class ApiRoutes {
         // JSON → docx / pdf（编辑器保存回来走的路径）
         r.add("/api/editor/save", (ex, q) -> {
             String json = new String(Http.body(ex), StandardCharsets.UTF_8);
-            String fmt = q.getOrDefault("format", "docx").toLowerCase(java.util.Locale.ROOT);
+            String fmt = q.getOrDefault("format", "docx").toLowerCase(Locale.ROOT);
             EditorFormat target = "pdf".equals(fmt) ? EditorFormat.PDF : EditorFormat.DOCX;
             long t0 = System.nanoTime();
             byte[] out = OfficiaEditor.save(json, target);

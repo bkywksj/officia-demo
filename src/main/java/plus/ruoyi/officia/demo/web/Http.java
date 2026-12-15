@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
+import java.net.InetAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -209,7 +210,7 @@ final class Http {
     }
 
     /** 直连地址是否落在可信反代段里（IPv6 只认回环）。 */
-    static boolean trusted(java.net.InetAddress peer, List<int[]> proxies) {
+    static boolean trusted(InetAddress peer, List<int[]> proxies) {
         if (peer.isLoopbackAddress()) {
             return true;
         }
@@ -254,7 +255,7 @@ final class Http {
      * 所以只有直连地址落在可信反代段（{@link #TRUSTED_PROXIES}）里时才采信。
      */
     static String clientIp(HttpExchange ex) {
-        java.net.InetAddress peer = ex.getRemoteAddress().getAddress();
+        InetAddress peer = ex.getRemoteAddress().getAddress();
         String direct = peer.getHostAddress();
         if (trusted(peer, TRUSTED_PROXIES)) {
             String fwd = header(ex, "X-Forwarded-For");

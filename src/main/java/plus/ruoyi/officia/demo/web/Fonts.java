@@ -3,12 +3,14 @@ package plus.ruoyi.officia.demo.web;
 import java.awt.Font;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * 中文字体探测：PDF 水印/页码要写中文必须给 TTF（officia 门面的 fontTtf 入参）。
@@ -117,7 +119,7 @@ final class Fonts {
             return new String[0];
         }
         List<String> out = new ArrayList<>();
-        for (String dir : cfg.split(java.util.regex.Pattern.quote(File.pathSeparator))) {
+        for (String dir : cfg.split(Pattern.quote(File.pathSeparator))) {
             File d = new File(dir.trim());
             if (Http.blank(dir) || !d.isDirectory()) {
                 continue;
@@ -246,7 +248,7 @@ final class Fonts {
 
     /** 读 4 字节表标签。 */
     private static String tag(byte[] d, int off) {
-        return new String(d, off, 4, java.nio.charset.StandardCharsets.ISO_8859_1);
+        return new String(d, off, 4, StandardCharsets.ISO_8859_1);
     }
 
     /** 读 4 字节大端无符号整数（作 int 用，字体文件不会大到溢出）。 */

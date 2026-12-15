@@ -8,11 +8,19 @@ import plus.ruoyi.officia.license.OfficiaLicense;
 import plus.ruoyi.officia.pdf.OfficiaPdf;
 
 import java.awt.Desktop;
+import java.io.Console;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.net.UnknownHostException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -73,10 +81,10 @@ public final class DemoServer {
             host = DEFAULT_HOST;
         }
 
-        java.net.InetAddress bind;
+        InetAddress bind;
         try {
-            bind = java.net.InetAddress.getByName(host);
-        } catch (java.net.UnknownHostException e) {
+            bind = InetAddress.getByName(host);
+        } catch (UnknownHostException e) {
             // 提前失败并说清怎么改，否则 HttpServer.create 只会抛 "unresolved address"
             System.err.println("无法解析监听地址：" + host + "（本机用 127.0.0.1，容器内用 0.0.0.0）");
             return;
@@ -167,7 +175,7 @@ public final class DemoServer {
         String disp = "1".equals(q.get("download")) ? "attachment" : "inline";
         // 文件名用 RFC 5987 编码，保证中文名下载正常
         // 用字符集名的重载：接 Charset 的那个要 JDK 10
-        String encoded = java.net.URLEncoder.encode(b.name(), "UTF-8").replace("+", "%20");
+        String encoded = URLEncoder.encode(b.name(), "UTF-8").replace("+", "%20");
         ex.getResponseHeaders().set("Content-Disposition", disp + "; filename*=UTF-8''" + encoded);
         Http.send(ex, 200, b.mime(), b.data());
     }
@@ -211,7 +219,7 @@ public final class DemoServer {
      * <p>探测必须绑<b>实际监听地址</b>：绑 127.0.0.1 探通不代表 0.0.0.0 也空闲
      * （别的进程可能正占着同端口的其它网卡）。</p>
      */
-    private static int freePortFrom(java.net.InetAddress bind, int wanted) {
+    private static int freePortFrom(InetAddress bind, int wanted) {
         for (int p = wanted; p < wanted + 20; p++) {
             try (ServerSocket s = new ServerSocket(p, 1, bind)) {
                 return s.getLocalPort();
@@ -260,17 +268,17 @@ public final class DemoServer {
         if (enc == null) {
             enc = System.getProperty("sun.stdout.encoding");
         }
-        return enc != null ? enc : java.nio.charset.Charset.defaultCharset().name();
+        return enc != null ? enc : Charset.defaultCharset().name();
     }
 
-    private static void banner(String url, int port, java.net.InetAddress bind) {
+    private static void banner(String url, int port, InetAddress bind) {
         try {
             // 有真实控制台 → 用控制台字符集（Windows 多为 GBK，直接显示中文正常）；
             // 被重定向到文件/管道 → 用 UTF-8（日志文件按 UTF-8 读才正常）。
-            java.io.Console con = System.console();
+            Console con = System.console();
             String enc = con != null ? consoleEncoding() : "UTF-8";
-            System.setOut(new java.io.PrintStream(
-                new java.io.FileOutputStream(java.io.FileDescriptor.out), true, enc));
+            System.setOut(new PrintStream(
+                new FileOutputStream(FileDescriptor.out), true, enc));
         } catch (Exception ignore) {
             // 拿不到编码就按默认输出，URL 是 ASCII 不受影响
         }

@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 极简路由表：把「路径 → 处理器」注册成 Map，取代巨型 switch。
@@ -52,7 +53,7 @@ final class Router {
     }
 
     /** 已注册端点路径（测试用）。 */
-    java.util.Set<String> paths() {
+    Set<String> paths() {
         return routes.keySet();
     }
 }

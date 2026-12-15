@@ -8,6 +8,7 @@ import plus.ruoyi.officia.words.OfficiaWords;
 import plus.ruoyi.officia.words.ParagraphRole;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -205,7 +206,7 @@ final class FormatRoutes {
         return sb.toString();
     }
 
-    private static void put(ZipOutputStream zip, String name, byte[] data) throws java.io.IOException {
+    private static void put(ZipOutputStream zip, String name, byte[] data) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(data);
         zip.closeEntry();

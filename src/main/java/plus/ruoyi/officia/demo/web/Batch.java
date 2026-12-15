@@ -12,6 +12,7 @@ import plus.ruoyi.officia.ocr.result.OcrResult;
 import plus.ruoyi.officia.ocr.scan.ScannedPdfConverter;
 import plus.ruoyi.officia.license.OfficiaLicense;
 import plus.ruoyi.officia.ofd.OfficiaOfd;
+import plus.ruoyi.officia.ooxml.opc.OpcPackage;
 import plus.ruoyi.officia.pdf.OfficiaPdf;
 import plus.ruoyi.officia.words.OfficiaWords;
 
@@ -110,8 +111,8 @@ final class Batch {
             if (docx.length < 4 || docx[0] != (byte) 0x50 || docx[1] != (byte) 0x4B) {
                 throw new AssertionError("产物不是 ZIP 容器（docx 必须以 PK 开头）");
             }
-            String xml = new String(plus.ruoyi.officia.ooxml.opc.OpcPackage.load(docx)
-                    .getPartBytes("word/document.xml"), java.nio.charset.StandardCharsets.UTF_8);
+            String xml = new String(OpcPackage.load(docx)
+                    .getPartBytes("word/document.xml"), StandardCharsets.UTF_8);
             if (!xml.contains("12800")) {
                 throw new AssertionError("转出的 Word 里丢了原文数字");
             }
@@ -125,7 +126,7 @@ final class Batch {
         // 那条边界由单测 PdfToWordTest 覆盖（用 PdfDocument 直接造空白页，构造可控）。
         cases.add(run("Pdf", "转 Word 产物容器完整性", () -> {
             byte[] docx = OfficiaPdf.toWord(OfficiaCells.csvToPdf("列A,列B\n值1,值2"));
-            plus.ruoyi.officia.ooxml.opc.OpcPackage pkg = plus.ruoyi.officia.ooxml.opc.OpcPackage.load(docx);
+            OpcPackage pkg = OpcPackage.load(docx);
             String[] required = {"[Content_Types].xml", "_rels/.rels", "word/document.xml",
                     "word/_rels/document.xml.rels", "word/styles.xml"};
             for (String part : required) {
@@ -208,7 +209,7 @@ final class Batch {
             if (docx.length < 4 || docx[0] != (byte) 0x50 || docx[1] != (byte) 0x4B) {
                 throw new AssertionError("产物不是 ZIP 容器（docx 必须以 PK 开头）");
             }
-            if (!plus.ruoyi.officia.ooxml.opc.OpcPackage.load(docx).hasPart("word/document.xml")) {
+            if (!OpcPackage.load(docx).hasPart("word/document.xml")) {
                 throw new AssertionError("docx 缺少 word/document.xml");
             }
             // 识别文本只回填给人看，不参与判定（见上面为什么）

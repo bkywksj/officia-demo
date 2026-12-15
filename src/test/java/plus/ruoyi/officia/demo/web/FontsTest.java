@@ -2,6 +2,7 @@ package plus.ruoyi.officia.demo.web;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import plus.ruoyi.officia.cells.OfficiaCells;
 import plus.ruoyi.officia.pdf.OfficiaPdf;
 
 import java.io.File;
@@ -178,7 +179,7 @@ class FontsTest {
 
     /** 造一份最小 PDF 作水印底稿（用 officia 自产，不依赖测试资源文件）。 */
     private static byte[] minimalPdf() {
-        return plus.ruoyi.officia.cells.OfficiaCells.csvToPdf("a,b\n1,2\n");
+        return OfficiaCells.csvToPdf("a,b\n1,2\n");
     }
 
     /** 返回第一个存在的字体文件字节；都不存在返回 null（调用方 assume 跳过）。 */

@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import plus.ruoyi.officia.cells.OfficiaCells;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,7 +40,7 @@ class CellsDemoTest {
     @Test
     @DisplayName("公式便捷求值：=A1+A2")
     void evaluateFormula() {
-        java.util.Map<String, String> cells = new java.util.HashMap<>();
+        Map<String, String> cells = new HashMap<>();
         cells.put("A1", "1");
         cells.put("A2", "2");
         Object v = OfficiaCells.evaluateFormula(cells, "=A1+A2");
