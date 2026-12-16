@@ -10,7 +10,6 @@ import plus.ruoyi.officia.ocr.recog.BuiltinModels;
 import plus.ruoyi.officia.ocr.result.OcrLine;
 import plus.ruoyi.officia.ocr.result.OcrResult;
 import plus.ruoyi.officia.ocr.scan.ScannedPdfConverter;
-import plus.ruoyi.officia.ooxml.opc.OpcPackage;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -19,7 +18,12 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -119,8 +123,16 @@ class OcrDemoTest {
                 .toWord(scannedPdf);
 
         assertThat(docx).startsWith((byte) 0x50, (byte) 0x4B);   // PK：ZIP 容器
-        OpcPackage pkg = OpcPackage.load(docx);
-        assertThat(pkg.hasPart("word/document.xml")).isTrue();
+        // 用 JDK 的 ZIP 读条目名检查部件，不用 officia 内部的 ooxml.opc.OpcPackage——
+        // 内部类在 Central 正式版里被混淆，客户代码（和这份示例）只该依赖公开门面
+        List<String> entries = new ArrayList<>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(docx))) {
+            ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                entries.add(e.getName());
+            }
+        }
+        assertThat(entries).contains("word/document.xml");
     }
 
     /**

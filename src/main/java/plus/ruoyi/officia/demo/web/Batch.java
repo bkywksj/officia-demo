@@ -12,7 +12,6 @@ import plus.ruoyi.officia.ocr.result.OcrResult;
 import plus.ruoyi.officia.ocr.scan.ScannedPdfConverter;
 import plus.ruoyi.officia.license.OfficiaLicense;
 import plus.ruoyi.officia.ofd.OfficiaOfd;
-import plus.ruoyi.officia.ooxml.opc.OpcPackage;
 import plus.ruoyi.officia.pdf.OfficiaPdf;
 import plus.ruoyi.officia.words.OfficiaWords;
 
@@ -23,11 +22,17 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * 批量回归：不依赖外部样本，用 officia 自身现造输入（CSV/PDF/PNG/EML），
@@ -111,8 +116,11 @@ final class Batch {
             if (docx.length < 4 || docx[0] != (byte) 0x50 || docx[1] != (byte) 0x4B) {
                 throw new AssertionError("产物不是 ZIP 容器（docx 必须以 PK 开头）");
             }
-            String xml = new String(OpcPackage.load(docx)
-                    .getPartBytes("word/document.xml"), StandardCharsets.UTF_8);
+            byte[] doc = zipParts(docx).get("word/document.xml");
+            if (doc == null) {
+                throw new AssertionError("docx 缺少 word/document.xml");
+            }
+            String xml = new String(doc, StandardCharsets.UTF_8);
             if (!xml.contains("12800")) {
                 throw new AssertionError("转出的 Word 里丢了原文数字");
             }
@@ -126,11 +134,11 @@ final class Batch {
         // 那条边界由单测 PdfToWordTest 覆盖（用 PdfDocument 直接造空白页，构造可控）。
         cases.add(run("Pdf", "转 Word 产物容器完整性", () -> {
             byte[] docx = OfficiaPdf.toWord(OfficiaCells.csvToPdf("列A,列B\n值1,值2"));
-            OpcPackage pkg = OpcPackage.load(docx);
+            Map<String, byte[]> parts = zipParts(docx);
             String[] required = {"[Content_Types].xml", "_rels/.rels", "word/document.xml",
                     "word/_rels/document.xml.rels", "word/styles.xml"};
             for (String part : required) {
-                if (!pkg.hasPart(part)) {
+                if (!parts.containsKey(part)) {
                     throw new AssertionError("docx 缺少必需部件：" + part);
                 }
             }
@@ -209,7 +217,7 @@ final class Batch {
             if (docx.length < 4 || docx[0] != (byte) 0x50 || docx[1] != (byte) 0x4B) {
                 throw new AssertionError("产物不是 ZIP 容器（docx 必须以 PK 开头）");
             }
-            if (!OpcPackage.load(docx).hasPart("word/document.xml")) {
+            if (!zipParts(docx).containsKey("word/document.xml")) {
                 throw new AssertionError("docx 缺少 word/document.xml");
             }
             // 识别文本只回填给人看，不参与判定（见上面为什么）
@@ -310,6 +318,33 @@ final class Batch {
             || !new String(pdf, 0, 5, StandardCharsets.ISO_8859_1).startsWith("%PDF-")) {
             throw new AssertionError("输出不是合法 PDF（缺 %PDF- 头）");
         }
+    }
+
+    /**
+     * 把 docx（ZIP 容器）拆成「部件名 → 字节」。
+     *
+     * <p>只用 JDK 的 {@code java.util.zip}，不用 officia 内部的 {@code ooxml.opc.OpcPackage}：
+     * 那是内部类，Maven Central 上的正式版把它混淆掉了，demo 引它只能在本机开发版上编译，
+     * 换成正式版就「找不到符号」。docx 部件名就是 ZIP 条目名，这里够用了。</p>
+     */
+    private static Map<String, byte[]> zipParts(byte[] zip) throws IOException {
+        Map<String, byte[]> parts = new HashMap<String, byte[]>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            ZipEntry e;
+            byte[] buf = new byte[8192];
+            while ((e = in.getNextEntry()) != null) {
+                if (e.isDirectory()) {
+                    continue;
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                parts.put(e.getName(), out.toByteArray());
+            }
+        }
+        return parts;
     }
 
     private static void assertPng(byte[] png) {
